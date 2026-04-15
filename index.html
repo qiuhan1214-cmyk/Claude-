@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Tutorial Feed — X</title>
+  <style>
+    /* ───────────────────────────── Reset & Base ───────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg:        #0f1117;
+      --surface:   #1a1d27;
+      --surface2:  #232636;
+      --border:    #2e3147;
+      --accent:    #6366f1;
+      --accent2:   #818cf8;
+      --text:      #e2e8f0;
+      --text-muted:#94a3b8;
+      --success:   #22c55e;
+      --warning:   #f59e0b;
+      --danger:    #ef4444;
+      --radius:    12px;
+
+      /* category badge colors */
+      --cat-llm:     #7c3aed;
+      --cat-prompt:  #0891b2;
+      --cat-deep:    #d97706;
+      --cat-ml:      #16a34a;
+      --cat-gen:     #be185d;
+      --cat-rag:     #0369a1;
+      --cat-fine:    #b45309;
+      --cat-general: #475569;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ───────────────────────────── Header ────────────────────────────────── */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 18px 24px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .logo {
+      width: 36px; height: 36px;
+      background: var(--accent);
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px;
+    }
+    header h1 { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.02em; }
+    header p  { font-size: 0.8rem; color: var(--text-muted); margin-top: 1px; }
+    .header-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+    #tokenWarning {
+      font-size: 0.78rem;
+      background: #451a03;
+      color: #fde68a;
+      border: 1px solid #92400e;
+      border-radius: 6px;
+      padding: 5px 10px;
+      display: none;
+    }
+
+    /* ───────────────────────────── Controls ──────────────────────────────── */
+    .controls {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: flex-end;
+    }
+    .control-group { display: flex; flex-direction: column; gap: 4px; }
+    .control-group label { font-size: 0.72rem; color: var(--text-muted); font-weight: 500; text-transform: uppercase; letter-spacing: 0.05em; }
+    select, input[type="number"] {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 0.875rem;
+      outline: none;
+      transition: border-color .15s;
+    }
+    select:focus, input[type="number"]:focus { border-color: var(--accent); }
+    input[type="number"] { width: 90px; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; gap: 7px;
+      border: none; border-radius: 8px;
+      padding: 8px 18px;
+      font-size: 0.875rem; font-weight: 600;
+      cursor: pointer; transition: opacity .15s, transform .1s;
+    }
+    .btn:active { transform: scale(.97); }
+    .btn:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:not(:disabled):hover { opacity: .88; }
+    .btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+    .btn-secondary:not(:disabled):hover { border-color: var(--accent2); }
+
+    /* ───────────────────────────── Status bar ────────────────────────────── */
+    .status-bar {
+      padding: 10px 24px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 38px;
+    }
+    .status-bar .count-badge {
+      background: var(--accent);
+      color: #fff;
+      border-radius: 20px;
+      padding: 1px 9px;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+    #mockBadge {
+      background: #92400e;
+      color: #fde68a;
+      border-radius: 20px;
+      padding: 1px 9px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      display: none;
+    }
+
+    /* ───────────────────────────── Alert banner ──────────────────────────── */
+    .alert {
+      margin: 20px 24px 0;
+      padding: 14px 18px;
+      border-radius: var(--radius);
+      font-size: 0.875rem;
+      line-height: 1.5;
+      display: none;
+    }
+    .alert-error   { background: #1f0b0b; border: 1px solid var(--danger);  color: #fca5a5; }
+    .alert-warning { background: #1c1209; border: 1px solid var(--warning); color: #fde68a; }
+
+    /* ───────────────────────────── Results grid ──────────────────────────── */
+    main {
+      padding: 24px;
+    }
+    #resultsGrid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 18px;
+    }
+
+    /* ───────────────────────────── Empty / Loading ───────────────────────── */
+    .placeholder {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 64px 24px;
+      color: var(--text-muted);
+    }
+    .placeholder .icon { font-size: 3rem; margin-bottom: 14px; }
+    .placeholder h2 { font-size: 1.1rem; margin-bottom: 8px; color: var(--text); }
+    .placeholder p  { font-size: 0.9rem; max-width: 360px; margin: 0 auto; }
+
+    /* Spinner */
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spinner {
+      width: 40px; height: 40px;
+      border: 3px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+      margin: 0 auto 18px;
+    }
+
+    /* ───────────────────────────── Tweet card ────────────────────────────── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transition: border-color .2s, transform .2s;
+    }
+    .card:hover { border-color: var(--accent); transform: translateY(-2px); }
+
+    /* Author row */
+    .author-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .avatar {
+      width: 42px; height: 42px;
+      border-radius: 50%;
+      background: var(--surface2);
+      overflow: hidden;
+      flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.25rem;
+      color: var(--accent2);
+      font-weight: 700;
+    }
+    .avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .author-info { flex: 1; min-width: 0; }
+    .author-name {
+      font-weight: 600;
+      font-size: 0.9rem;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      display: flex; align-items: center; gap: 4px;
+    }
+    .verified { color: var(--accent2); font-size: 0.85rem; }
+    .author-handle { font-size: 0.78rem; color: var(--text-muted); }
+    .timestamp { font-size: 0.75rem; color: var(--text-muted); white-space: nowrap; }
+
+    /* Category badge */
+    .category-badge {
+      display: inline-block;
+      border-radius: 20px;
+      padding: 2px 10px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      align-self: flex-start;
+    }
+
+    /* Tweet text */
+    .tweet-text {
+      font-size: 0.88rem;
+      line-height: 1.6;
+      color: var(--text);
+      word-break: break-word;
+    }
+    .tweet-text .more-btn {
+      background: none; border: none; color: var(--accent2);
+      cursor: pointer; font-size: 0.82rem; margin-left: 4px; padding: 0;
+    }
+
+    /* Media */
+    .media-row {
+      display: flex; gap: 6px; flex-wrap: wrap;
+    }
+    .media-row img {
+      width: 80px; height: 60px;
+      object-fit: cover;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+    }
+
+    /* Engagement bar */
+    .engagement-bar {
+      display: flex;
+      gap: 16px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+    .engagement-bar span { display: flex; align-items: center; gap: 4px; }
+    .engagement-bar .icon-svg { width: 14px; height: 14px; fill: currentColor; flex-shrink: 0; }
+
+    /* Card footer */
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+    }
+    .view-link {
+      font-size: 0.8rem;
+      color: var(--accent2);
+      text-decoration: none;
+      font-weight: 600;
+      display: flex; align-items: center; gap: 4px;
+    }
+    .view-link:hover { text-decoration: underline; }
+
+    /* ───────────────────────────── Responsive ────────────────────────────── */
+    @media (max-width: 640px) {
+      header { padding: 14px 16px; }
+      .controls { padding: 12px 16px; }
+      main { padding: 16px; }
+      #resultsGrid { gap: 12px; }
+      .status-bar { padding: 8px 16px; }
+      .alert { margin: 12px 16px 0; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════════════════════ Header ═══════════════════════════════════ -->
+<header>
+  <div class="logo">🤖</div>
+  <div>
+    <h1>AI Tutorial Feed</h1>
+    <p>Latest AI tutorials from X — last 24 hours</p>
+  </div>
+  <div class="header-right">
+    <div id="tokenWarning">⚠️ Bearer Token not set</div>
+  </div>
+</header>
+
+<!-- ═══════════════════════════ Controls ═════════════════════════════════ -->
+<div class="controls">
+  <div class="control-group">
+    <label for="categoryFilter">Category</label>
+    <select id="categoryFilter">
+      <option value="">All categories</option>
+      <option value="LLM / ChatGPT">LLM / ChatGPT</option>
+      <option value="Prompt Engineering">Prompt Engineering</option>
+      <option value="Deep Learning">Deep Learning</option>
+      <option value="Machine Learning">Machine Learning</option>
+      <option value="Generative AI">Generative AI</option>
+      <option value="RAG / Retrieval">RAG / Retrieval</option>
+      <option value="Fine-tuning">Fine-tuning</option>
+      <option value="General AI">General AI</option>
+    </select>
+  </div>
+  <div class="control-group">
+    <label for="minLikes">Min likes</label>
+    <input type="number" id="minLikes" value="0" min="0" max="100000" />
+  </div>
+  <div class="control-group">
+    <label for="minRetweets">Min retweets</label>
+    <input type="number" id="minRetweets" value="0" min="0" max="100000" />
+  </div>
+  <div class="control-group">
+    <label for="hoursBack">Hours back</label>
+    <select id="hoursBack">
+      <option value="6">6 hours</option>
+      <option value="12">12 hours</option>
+      <option value="24" selected>24 hours</option>
+      <option value="48">48 hours</option>
+      <option value="72">72 hours</option>
+    </select>
+  </div>
+  <button class="btn btn-primary" id="fetchBtn" onclick="fetchTutorials()">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-.08-7.52"/></svg>
+    Fetch Latest
+  </button>
+  <button class="btn btn-secondary" onclick="applyClientFilters()">
+    Apply Filters
+  </button>
+</div>
+
+<!-- ═══════════════════════════ Status bar ═══════════════════════════════ -->
+<div class="status-bar" id="statusBar">
+  <span id="statusText">Ready — click "Fetch Latest" to load tutorials.</span>
+  <span class="count-badge" id="countBadge" style="display:none"></span>
+  <span id="mockBadge">MOCK DATA</span>
+</div>
+
+<!-- ═══════════════════════════ Alert banner ═════════════════════════════ -->
+<div class="alert alert-error" id="errorAlert"></div>
+<div class="alert alert-warning" id="warningAlert"></div>
+
+<!-- ═══════════════════════════ Main content ═════════════════════════════ -->
+<main>
+  <div id="resultsGrid">
+    <div class="placeholder">
+      <div class="icon">🔍</div>
+      <h2>No tutorials loaded yet</h2>
+      <p>Click <strong>Fetch Latest</strong> to pull AI tutorials from X posted in the last 24 hours.</p>
+    </div>
+  </div>
+</main>
+
+<script>
+  /* ──────────────────────────── State ───────────────────────────────── */
+  let allTweets = [];
+  let isMockMode = false;
+
+  /* ──────────────────────────── Category colours ────────────────────── */
+  const CAT_COLORS = {
+    "LLM / ChatGPT":     { bg: "#3b0764", color: "#d8b4fe" },
+    "Prompt Engineering":{ bg: "#082f49", color: "#7dd3fc" },
+    "Deep Learning":     { bg: "#451a03", color: "#fde68a" },
+    "Machine Learning":  { bg: "#052e16", color: "#86efac" },
+    "Generative AI":     { bg: "#500724", color: "#fbcfe8" },
+    "RAG / Retrieval":   { bg: "#0c2a3f", color: "#93c5fd" },
+    "Fine-tuning":       { bg: "#3d1a00", color: "#fdba74" },
+    "General AI":        { bg: "#1e293b", color: "#94a3b8" },
+  };
+
+  function catStyle(cat) {
+    const c = CAT_COLORS[cat] || CAT_COLORS["General AI"];
+    return `background:${c.bg};color:${c.color};`;
+  }
+
+  /* ──────────────────────────── Time helpers ────────────────────────── */
+  function timeAgo(isoStr) {
+    if (!isoStr) return "";
+    const diff = Date.now() - new Date(isoStr).getTime();
+    const mins  = Math.floor(diff / 60000);
+    const hours = Math.floor(mins / 60);
+    const days  = Math.floor(hours / 24);
+    if (mins < 1)   return "just now";
+    if (mins < 60)  return `${mins}m ago`;
+    if (hours < 24) return `${hours}h ago`;
+    return `${days}d ago`;
+  }
+
+  function fmtNum(n) {
+    if (n >= 1000) return (n / 1000).toFixed(1).replace(/\.0$/, "") + "k";
+    return String(n);
+  }
+
+  /* ──────────────────────────── Health check ────────────────────────── */
+  async function checkHealth() {
+    try {
+      const res = await fetch("/api/health");
+      if (!res.ok) return;
+      const data = await res.json();
+      isMockMode = !!data.mock_mode;
+      if (!data.bearer_token_set && !isMockMode) {
+        document.getElementById("tokenWarning").style.display = "block";
+        showWarning(
+          "⚠️ <strong>BEARER_TOKEN is not set.</strong> " +
+          "Copy <code>.env.example</code> to <code>.env</code> and add your X API Bearer Token, " +
+          "or set <code>MOCK_MODE=true</code> to use demo data."
+        );
+      }
+    } catch (_) { /* server may not be ready */ }
+  }
+
+  /* ──────────────────────────── Fetch from API ──────────────────────── */
+  async function fetchTutorials() {
+    const hours       = document.getElementById("hoursBack").value;
+    const minLikes    = parseInt(document.getElementById("minLikes").value) || 0;
+    const minRetweets = parseInt(document.getElementById("minRetweets").value) || 0;
+
+    setLoading(true);
+    hideAlerts();
+
+    const params = new URLSearchParams({
+      hours,
+      max_results: 100,
+      min_likes: minLikes,
+      min_retweets: minRetweets,
+    });
+
+    try {
+      const res  = await fetch(`/api/tutorials?${params}`);
+      const data = await res.json();
+
+      if (!res.ok) {
+        handleAPIError(data, res.status);
+        setLoading(false);
+        return;
+      }
+
+      allTweets = data.tweets || [];
+      updateStatus(data.count, data.fetched_at, data.mock_mode || isMockMode);
+      renderCards(applyLocalFilters(allTweets));
+    } catch (err) {
+      showError(`<strong>Network error:</strong> Could not reach the Flask server. Is it running?<br><code>${err.message}</code>`);
+      renderEmpty("Connection failed", "Make sure the Flask server is running: <code>python app.py</code>");
+    }
+
+    setLoading(false);
+  }
+
+  /* ──────────────────────────── Client-side filters ─────────────────── */
+  function applyLocalFilters(tweets) {
+    const cat         = document.getElementById("categoryFilter").value;
+    const minLikes    = parseInt(document.getElementById("minLikes").value) || 0;
+    const minRetweets = parseInt(document.getElementById("minRetweets").value) || 0;
+
+    return tweets.filter(t =>
+      (!cat || t.category === cat) &&
+      t.likes    >= minLikes &&
+      t.retweets >= minRetweets
+    );
+  }
+
+  function applyClientFilters() {
+    if (allTweets.length === 0) return;
+    const filtered = applyLocalFilters(allTweets);
+    updateCountBadge(filtered.length);
+    renderCards(filtered);
+  }
+
+  /* ──────────────────────────── Render cards ────────────────────────── */
+  function renderCards(tweets) {
+    const grid = document.getElementById("resultsGrid");
+
+    if (tweets.length === 0) {
+      renderEmpty("No results", "No tutorials match the current filters. Try adjusting the filters or fetching fresh data.");
+      return;
+    }
+
+    grid.innerHTML = tweets.map(t => cardHTML(t)).join("");
+  }
+
+  function cardHTML(t) {
+    const avatarInner = t.author_profile_image
+      ? `<img src="${esc(t.author_profile_image)}" alt="" loading="lazy" onerror="this.parentElement.textContent='${esc(t.author_username.charAt(0).toUpperCase())}'"/>`
+      : esc(t.author_username.charAt(0).toUpperCase());
+
+    const verifiedBadge = t.author_verified
+      ? `<span class="verified" title="Verified">✓</span>`
+      : "";
+
+    const TEXT_LIMIT = 220;
+    let textHTML;
+    if (t.text.length > TEXT_LIMIT) {
+      const preview = esc(t.text.slice(0, TEXT_LIMIT));
+      const full    = esc(t.text);
+      textHTML = `<span class="short-text">${preview}…<button class="more-btn" onclick="toggleText(this,'${full}')">Show more</button></span>`;
+    } else {
+      textHTML = esc(t.text);
+    }
+
+    const mediaHTML = t.media_urls && t.media_urls.length
+      ? `<div class="media-row">${t.media_urls.slice(0, 4).map(u =>
+          `<img src="${esc(u)}" alt="media" loading="lazy" />`
+        ).join("")}</div>`
+      : "";
+
+    return `
+    <div class="card">
+      <div class="author-row">
+        <div class="avatar">${avatarInner}</div>
+        <div class="author-info">
+          <div class="author-name">${esc(t.author_name)}${verifiedBadge}</div>
+          <div class="author-handle">@${esc(t.author_username)}</div>
+        </div>
+        <span class="timestamp">${timeAgo(t.created_at)}</span>
+      </div>
+      <span class="category-badge" style="${catStyle(t.category)}">${esc(t.category)}</span>
+      <div class="tweet-text">${textHTML}</div>
+      ${mediaHTML}
+      <div class="engagement-bar">
+        <span title="Likes">
+          <svg class="icon-svg" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+          ${fmtNum(t.likes)}
+        </span>
+        <span title="Retweets">
+          <svg class="icon-svg" viewBox="0 0 24 24"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+          ${fmtNum(t.retweets)}
+        </span>
+        <span title="Replies">
+          <svg class="icon-svg" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          ${fmtNum(t.replies)}
+        </span>
+        ${t.impressions > 0 ? `<span title="Impressions">
+          <svg class="icon-svg" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          ${fmtNum(t.impressions)}
+        </span>` : ""}
+      </div>
+      <div class="card-footer">
+        <a class="view-link" href="${esc(t.url)}" target="_blank" rel="noopener noreferrer">
+          View on X
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+        </a>
+      </div>
+    </div>`;
+  }
+
+  function renderEmpty(title, msg) {
+    document.getElementById("resultsGrid").innerHTML = `
+      <div class="placeholder">
+        <div class="icon">🕊️</div>
+        <h2>${title}</h2>
+        <p>${msg}</p>
+      </div>`;
+  }
+
+  /* ──────────────────────────── UI helpers ──────────────────────────── */
+  function setLoading(on) {
+    const btn = document.getElementById("fetchBtn");
+    btn.disabled = on;
+    btn.innerHTML = on
+      ? `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="animation:spin .7s linear infinite"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-.08-7.52"/></svg> Fetching…`
+      : `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-.08-7.52"/></svg> Fetch Latest`;
+
+    if (on) {
+      document.getElementById("resultsGrid").innerHTML = `
+        <div class="placeholder">
+          <div class="spinner"></div>
+          <h2>Fetching from X API…</h2>
+          <p>Searching for AI tutorials from the last ${document.getElementById("hoursBack").value} hours.</p>
+        </div>`;
+    }
+  }
+
+  function updateStatus(count, fetchedAt, mock) {
+    const badge = document.getElementById("countBadge");
+    badge.textContent = count;
+    badge.style.display = count >= 0 ? "inline-block" : "none";
+    const ts = fetchedAt ? new Date(fetchedAt).toLocaleTimeString() : "";
+    document.getElementById("statusText").textContent =
+      `${count} tutorial${count !== 1 ? "s" : ""} found — last fetched at ${ts}`;
+    document.getElementById("mockBadge").style.display = mock ? "inline-block" : "none";
+  }
+
+  function updateCountBadge(count) {
+    const badge = document.getElementById("countBadge");
+    badge.textContent = count;
+    badge.style.display = "inline-block";
+    const text = document.getElementById("statusText");
+    text.textContent = text.textContent.replace(/^\d+/, count);
+  }
+
+  function hideAlerts() {
+    document.getElementById("errorAlert").style.display   = "none";
+    document.getElementById("warningAlert").style.display = "none";
+  }
+
+  function showError(html) {
+    const el = document.getElementById("errorAlert");
+    el.innerHTML = html;
+    el.style.display = "block";
+  }
+
+  function showWarning(html) {
+    const el = document.getElementById("warningAlert");
+    el.innerHTML = html;
+    el.style.display = "block";
+  }
+
+  function handleAPIError(data, status) {
+    const code = data.code || "unknown";
+    let msg = data.message || "An unexpected error occurred.";
+
+    if (code === "auth_failed") {
+      msg = `<strong>Authentication failed.</strong> Your Bearer Token is missing or invalid. `
+          + `Copy <code>.env.example</code> to <code>.env</code> and set <code>BEARER_TOKEN</code>.`;
+    } else if (code === "rate_limited") {
+      const retryStr = data.retry_after
+        ? ` Try again after <strong>${new Date(data.retry_after).toLocaleTimeString()}</strong>.`
+        : " Please wait a few minutes before retrying.";
+      msg = `<strong>X API rate limit hit.</strong>${retryStr}`;
+    } else if (code === "network_error") {
+      msg = `<strong>Network error:</strong> ${data.message}`;
+    }
+
+    showError(msg);
+    renderEmpty("Failed to load tutorials", "See the error above for details.");
+  }
+
+  function toggleText(btn, fullText) {
+    const container = btn.closest(".tweet-text");
+    container.innerHTML = fullText;
+  }
+
+  /* ──────────────────────────── XSS safety ──────────────────────────── */
+  function esc(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  /* ──────────────────────────── Init ────────────────────────────────── */
+  checkHealth();
+</script>
+</body>
+</html>
